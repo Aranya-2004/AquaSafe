@@ -1,211 +1,827 @@
-import React, { useState, useEffect } from 'react';
-import { Card, Row, Col, Button, ProgressBar } from 'react-bootstrap';
+import React, {
+  useState,
+  useEffect,
+} from "react";
 
-// Simulated region data for heat map
-const regions = [
-  {
-    name: 'Downtown',
-    color: '#ff4d4f',
-    activeCases: 23,
-    waterQuality: 'Poor',
-  },
-  {
-    name: 'Uptown',
-    color: '#faad14',
-    activeCases: 11,
-    waterQuality: 'Moderate',
-  },
-  {
-    name: 'Suburbs',
-    color: '#52c41a',
-    activeCases: 3,
-    waterQuality: 'Good',
-  },
-  {
-    name: 'Industrial Zone',
-    color: '#1890ff',
-    activeCases: 7,
-    waterQuality: 'Moderate',
-  },
-  {
-    name: 'Riverside',
-    color: '#eb2f96',
-    activeCases: 15,
-    waterQuality: 'Poor',
-  },
-  {
-    name: 'East Plains',
-    color: '#a259ff',
-    activeCases: 18,
-    waterQuality: 'Poor',
-  },
-  {
-    name: 'North',
-    color: '#2dce98',
-    activeCases: 9,
-    waterQuality: 'Moderate',
-  },
-];
+import {
+  Card,
+  Row,
+  Col,
+  Button,
+  Spinner,
+  Alert,
+  Badge,
+} from "react-bootstrap";
 
-// Animated background style
-const animatedBgStyle = {
-  minHeight: '100vh',
-  background: 'linear-gradient(-45deg, #6a11cb, #2575fc, #43cea2, #185a9d)',
-  backgroundSize: '400% 400%',
-  animation: 'gradientMove 12s ease infinite',
-  padding: '2rem 0',
-};
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+} from "recharts";
 
-// Add keyframes for gradient animation
-if (!document.getElementById('gradientMoveKeyframes')) {
-  const styleSheet = document.createElement("style");
-  styleSheet.type = "text/css";
-  styleSheet.id = 'gradientMoveKeyframes';
-  styleSheet.innerText = `
-    @keyframes gradientMove {
-      0% {background-position: 0% 50%;}
-      50% {background-position: 100% 50%;}
-      100% {background-position: 0% 50%;}
-    }
-    @keyframes pulseBox {
-      0% {box-shadow: 0 0 0 0 rgba(0,0,0,0.12);}
-      50% {box-shadow: 0 0 24px 8px rgba(0,0,0,0.18);}
-      100% {box-shadow: 0 0 0 0 rgba(0,0,0,0.12);}
-    }
-  `;
-  document.head.appendChild(styleSheet);
-}
-
-// Simulated AI insight data
-const aiRiskFactors = [
-  "Recent rainfall spike (+35%)",
-  "Poor water quality in East Plains",
-  "Past outbreak history (North)"
-];
-
-// Simulated graph data
-const graphData = [
-  { label: "Downtown", value: 23, color: "#ff4d4f" },
-  { label: "East Plains", value: 18, color: "#a259ff" },
-  { label: "Riverside", value: 15, color: "#eb2f96" },
-  { label: "Uptown", value: 11, color: "#faad14" },
-  { label: "North", value: 9, color: "#2dce98" },
-];
+import {
+  getDashboardData,
+} from "../../services/dashboardService";
 
 const Dashboard = () => {
-  const [selectedRegion, setSelectedRegion] = useState(null);
 
-  return (
-    <div style={animatedBgStyle}>
-      <Card
+  const [dashboardData,
+    setDashboardData] =
+    useState(null);
+
+  const [loading,
+    setLoading] =
+    useState(true);
+
+  const [error,
+    setError] =
+    useState("");
+
+  const [selectedRegion,
+    setSelectedRegion] =
+    useState(null);
+
+  // SEVERITY COLORS
+  const severityColors = {
+
+    low:
+      "#43cea2",
+
+    medium:
+      "#faad14",
+
+    high:
+      "#ff7a45",
+
+    critical:
+      "#ff4d4f",
+  };
+
+  // FETCH DASHBOARD
+  const fetchDashboard =
+    async () => {
+
+      try {
+
+        setLoading(true);
+
+        setError("");
+
+        const data =
+          await getDashboardData();
+
+        console.log(
+          "Dashboard Data:",
+          data
+        );
+
+        setDashboardData(data);
+
+        // AUTO SELECT
+        if (
+          data?.regions?.length > 0
+        ) {
+
+          setSelectedRegion(
+            data.regions[0]
+          );
+        }
+
+      } catch (err) {
+
+        console.error(err);
+
+        setError(
+          "Failed to load dashboard data."
+        );
+
+      } finally {
+
+        setLoading(false);
+      }
+    };
+
+  useEffect(() => {
+
+    fetchDashboard();
+
+  }, []);
+
+  // LOADING
+  if (loading) {
+
+    return (
+
+      <div
         style={{
-          background: 'rgba(255,255,255,0.95)',
-          borderRadius: '18px',
-          boxShadow: '0 8px 32px rgba(106,17,203,0.15)',
-          padding: '2rem',
-          maxWidth: '1100px',
-          margin: 'auto',
+          minHeight:
+            "calc(100vh - 80px)",
+
+          display:
+            "flex",
+
+          flexDirection:
+            "column",
+
+          alignItems:
+            "center",
+
+          justifyContent:
+            "center",
+
+          background:
+            "linear-gradient(-45deg, #6a11cb, #2575fc, #43cea2, #185a9d)",
+
+          color:
+            "#fff",
         }}
       >
+
+        <Spinner
+          animation="border"
+          variant="light"
+        />
+
+        <p
+          style={{
+            marginTop:
+              "16px",
+
+            fontSize:
+              "1.1rem",
+          }}
+        >
+          Fetching outbreak analytics...
+        </p>
+
+      </div>
+    );
+  }
+
+  // ERROR
+  if (error) {
+
+    return (
+
+      <div
+        style={{
+          minHeight:
+            "100vh",
+
+          padding:
+            "2rem",
+        }}
+      >
+
+        <Alert variant="danger">
+
+          {error}
+
+        </Alert>
+
+        <Button
+          onClick={fetchDashboard}
+        >
+          Retry
+        </Button>
+
+      </div>
+    );
+  }
+
+  const regions =
+    dashboardData?.regions || [];
+
+  const aiInsights =
+    dashboardData?.aiInsights || [];
+
+  const riskGraph =
+    dashboardData?.riskGraph || [];
+
+  return (
+
+    <div
+      style={{
+        minHeight:
+          "calc(100vh - 80px)",
+
+        background:
+          "linear-gradient(-45deg, #6a11cb, #2575fc, #43cea2, #185a9d)",
+
+        backgroundSize:
+          "400% 400%",
+
+        animation:
+          "gradientMove 12s ease infinite",
+
+        padding:
+          "2rem 1rem",
+      }}
+    >
+
+      {/* ANIMATION */}
+      <style>
+        {`
+          @keyframes gradientMove {
+
+            0% {
+              background-position: 0% 50%;
+            }
+
+            50% {
+              background-position: 100% 50%;
+            }
+
+            100% {
+              background-position: 0% 50%;
+            }
+          }
+        `}
+      </style>
+
+      <Card
+        style={{
+          background:
+            "rgba(255,255,255,0.97)",
+
+          borderRadius:
+            "18px",
+
+          boxShadow:
+            "0 8px 32px rgba(106,17,203,0.15)",
+
+          maxWidth:
+            "1200px",
+
+          margin:
+            "auto",
+
+          padding:
+            "2rem",
+        }}
+      >
+
         <Card.Body>
-          <Card.Title as="h2" className="mb-4 text-primary text-center" style={{ fontWeight: 700 }}>
-            Interactive Health Risk Heat Map
-          </Card.Title>
-          <Row className="mb-4" style={{ justifyContent: 'center' }}>
-            {regions.map(region => (
-              <Col key={region.name} xs={12} sm={6} md={4} lg={3} className="mb-3 d-flex justify-content-center">
-                <Button
-                  onClick={() => setSelectedRegion(region)}
-                  style={{
-                    background: region.color,
-                    border: 'none',
-                    borderRadius: '14px',
-                    width: '170px',
-                    height: '120px',
-                    color: '#fff',
-                    fontWeight: 600,
-                    fontSize: '1.1em',
-                    boxShadow: '0 4px 16px rgba(0,0,0,0.10)',
-                    animation: 'pulseBox 2.5s infinite',
-                    transition: 'transform 0.2s',
-                    transform: selectedRegion?.name === region.name ? 'scale(1.05)' : 'scale(1)',
-                  }}
-                  className="d-flex flex-column align-items-center justify-content-center"
-                >
-                  <span style={{ fontSize: '1.2em', marginBottom: '0.5em' }}>{region.name}</span>
-                  <span style={{ fontSize: '2em', fontWeight: 700 }}>{region.activeCases}</span>
-                  <span style={{ fontSize: '0.95em', marginTop: '0.5em' }}>
-                    {region.waterQuality} Water
-                  </span>
-                </Button>
-              </Col>
-            ))}
+
+          {/* HEADER */}
+          <div className="d-flex justify-content-between align-items-center mb-4">
+
+            <Card.Title
+              as="h2"
+              className="mb-0 fw-bold text-primary"
+            >
+              AquaSafe -
+              Waterborne Disease Dashboard
+            </Card.Title>
+
+            <Button
+              variant="outline-primary"
+              onClick={fetchDashboard}
+            >
+              Refresh Data
+            </Button>
+
+          </div>
+
+          {/* SUMMARY CARDS */}
+          <Row className="g-3 mb-4">
+
+            <Col md={3}>
+
+              <Card
+                style={{
+                  borderRadius:
+                    "14px",
+
+                  background:
+                    "#2575fc",
+
+                  color:
+                    "#fff",
+                }}
+              >
+
+                <Card.Body>
+
+                  <h6>
+                    Total Regions
+                  </h6>
+
+                  <h2>
+                    {regions.length}
+                  </h2>
+
+                </Card.Body>
+
+              </Card>
+
+            </Col>
+
+            <Col md={3}>
+
+              <Card
+                style={{
+                  borderRadius:
+                    "14px",
+
+                  background:
+                    "#43cea2",
+
+                  color:
+                    "#fff",
+                }}
+              >
+
+                <Card.Body>
+
+                  <h6>
+                    Active Alerts
+                  </h6>
+
+                  <h2>
+                    {
+                      regions.filter(
+                        r =>
+                          r.activeCases > 200
+                      ).length
+                    }
+                  </h2>
+
+                </Card.Body>
+
+              </Card>
+
+            </Col>
+
+            <Col md={3}>
+
+              <Card
+                style={{
+                  borderRadius:
+                    "14px",
+
+                  background:
+                    "#faad14",
+
+                  color:
+                    "#fff",
+                }}
+              >
+
+                <Card.Body>
+
+                  <h6>
+                    High Risk Regions
+                  </h6>
+
+                  <h2>
+                    {
+                      regions.filter(
+                        r =>
+                          r.severity === "high" ||
+                          r.severity === "critical"
+                      ).length
+                    }
+                  </h2>
+
+                </Card.Body>
+
+              </Card>
+
+            </Col>
+
+            <Col md={3}>
+
+              <Card
+                style={{
+                  borderRadius:
+                    "14px",
+
+                  background:
+                    "#ff4d4f",
+
+                  color:
+                    "#fff",
+                }}
+              >
+
+                <Card.Body>
+
+                  <h6>
+                    Critical Cases
+                  </h6>
+
+                  <h2>
+                    {
+                      regions.reduce(
+                        (sum, r) =>
+                          sum +
+                          (
+                            r.activeCases || 0
+                          ),
+
+                        0
+                      )
+                    }
+                  </h2>
+
+                </Card.Body>
+
+              </Card>
+
+            </Col>
+
           </Row>
-          {selectedRegion && (
-            <Card className="mb-4" style={{
-              borderLeft: `8px solid ${selectedRegion.color}`,
-              borderRadius: '12px',
-              boxShadow: '0 4px 16px rgba(0,0,0,0.07)',
-              background: '#fff',
-              maxWidth: '500px',
-              margin: 'auto',
-            }}>
-              <Card.Body>
-                <Card.Title style={{ color: selectedRegion.color, fontWeight: 700 }}>
-                  {selectedRegion.name} Details
-                </Card.Title>
-                <Card.Text>
-                  <strong>Active Cases:</strong> {selectedRegion.activeCases}
-                </Card.Text>
-                <Card.Text>
-                  <strong>Water Quality:</strong> {selectedRegion.waterQuality}
-                </Card.Text>
-              </Card.Body>
-            </Card>
-          )}
-          <Card className="mb-4" style={{
-            background: 'rgba(245,245,255,0.97)',
-            borderRadius: '14px',
-            boxShadow: '0 4px 16px rgba(106,17,203,0.10)',
-            maxWidth: '700px',
-            margin: 'auto',
-          }}>
-            <Card.Body>
-              <Card.Title as="h4" className="mb-3" style={{ color: '#6a11cb', fontWeight: 700 }}>
-                AI Insight
-              </Card.Title>
-              <div className="mb-3">
-                <strong>Simulated Outbreak Graph:</strong>
-                <div style={{ display: 'flex', alignItems: 'flex-end', height: '120px', gap: '18px', marginTop: '1em' }}>
-                  {graphData.map(bar => (
-                    <div key={bar.label} style={{ textAlign: 'center', width: '60px' }}>
+
+          {/* REGIONS GRID */}
+          <Row className="g-3 mb-4">
+
+            {regions.map(
+              (region) => (
+
+                <Col
+                  key={region.name}
+
+                  xs={12}
+
+                  sm={6}
+
+                  md={4}
+
+                  lg={3}
+                >
+
+                  <Card
+                    onClick={() =>
+                      setSelectedRegion(
+                        region
+                      )
+                    }
+
+                    style={{
+                      cursor:
+                        "pointer",
+
+                      border:
+                        selectedRegion?.name ===
+                        region.name
+
+                          ? "3px solid #2575fc"
+
+                          : "none",
+
+                      borderRadius:
+                        "16px",
+
+                      background:
+                        severityColors[
+                          region.severity
+                        ] ||
+
+                        region.color ||
+
+                        "#2575fc",
+
+                      color:
+                        "#fff",
+
+                      transition:
+                        "all 0.3s ease",
+
+                      transform:
+                        selectedRegion?.name ===
+                        region.name
+
+                          ? "scale(1.03)"
+
+                          : "scale(1)",
+                    }}
+                  >
+
+                    <Card.Body>
+
+                      <div className="d-flex justify-content-between align-items-start">
+
+                        <h5
+                          className="fw-bold"
+                        >
+                          {region.name}
+                        </h5>
+
+                        <Badge bg="light" text="dark">
+
+                          {region.severity ||
+                            "medium"}
+
+                        </Badge>
+
+                      </div>
+
+                      <h2
+                        style={{
+                          fontWeight:
+                            700,
+
+                          margin:
+                            "16px 0",
+                        }}
+                      >
+
+                        {region.activeCases || 0}
+
+                      </h2>
+
                       <div
                         style={{
-                          height: `${bar.value * 4}px`,
-                          background: bar.color,
-                          borderRadius: '8px 8px 0 0',
-                          marginBottom: '6px',
-                          transition: 'height 0.5s',
+                          fontSize:
+                            "0.95rem",
                         }}
-                      />
-                      <div style={{ fontSize: '0.95em', fontWeight: 600 }}>{bar.label}</div>
-                      <div style={{ fontSize: '0.9em', color: '#888' }}>{bar.value}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <strong>Top Risk Factors:</strong>
-                <ul style={{ marginTop: '0.5em', paddingLeft: '1.2em' }}>
-                  {aiRiskFactors.map((factor, idx) => (
-                    <li key={idx} style={{ fontWeight: 500 }}>{factor}</li>
-                  ))}
-                </ul>
-              </div>
+                      >
+
+                        {
+                          region.topDisease ||
+
+                          "Disease Data"
+                        }
+
+                      </div>
+
+                      <div
+                        style={{
+                          fontSize:
+                            "0.85rem",
+
+                          marginTop:
+                            "6px",
+
+                          opacity:
+                            0.9,
+                        }}
+                      >
+
+                        Water Quality:
+                        {" "}
+
+                        {
+                          region.waterQuality ||
+
+                          "Moderate"
+                        }
+
+                      </div>
+
+                    </Card.Body>
+
+                  </Card>
+
+                </Col>
+              )
+            )}
+
+          </Row>
+
+          {/* REGION DETAILS */}
+          {selectedRegion && (
+
+            <Card
+              className="mb-4"
+
+              style={{
+                borderLeft:
+                  `8px solid ${
+                    severityColors[
+                      selectedRegion.severity
+                    ]
+                  }`,
+
+                borderRadius:
+                  "14px",
+              }}
+            >
+
+              <Card.Body>
+
+                <Card.Title
+                  style={{
+                    color:
+                      severityColors[
+                        selectedRegion.severity
+                      ],
+                  }}
+                >
+
+                  {
+                    selectedRegion.name
+                  }
+                  {" "}
+                  -
+                  Detailed Analysis
+
+                </Card.Title>
+
+                <Row>
+
+                  <Col md={6}>
+
+                    <p>
+                      <strong>
+                        Active Cases:
+                      </strong>
+                      {" "}
+                      {
+                        selectedRegion.activeCases
+                      }
+                    </p>
+
+                    <p>
+                      <strong>
+                        Water Quality:
+                      </strong>
+                      {" "}
+                      {
+                        selectedRegion.waterQuality ||
+                        "Moderate"
+                      }
+                    </p>
+
+                    <p>
+                      <strong>
+                        Main Disease:
+                      </strong>
+                      {" "}
+                      {
+                        selectedRegion.topDisease ||
+                        "Unknown"
+                      }
+                    </p>
+
+                  </Col>
+
+                  <Col md={6}>
+
+                    <p>
+                      <strong>
+                        pH Level:
+                      </strong>
+                      {" "}
+                      {
+                        selectedRegion.ph ||
+                        "N/A"
+                      }
+                    </p>
+
+                    <p>
+                      <strong>
+                        Turbidity:
+                      </strong>
+                      {" "}
+                      {
+                        selectedRegion.turbidity ||
+                        "N/A"
+                      }
+                    </p>
+
+                    <p>
+                      <strong>
+                        Severity:
+                      </strong>
+                      {" "}
+                      {
+                        selectedRegion.severity ||
+                        "medium"
+                      }
+                    </p>
+
+                  </Col>
+
+                </Row>
+
+              </Card.Body>
+
+            </Card>
+          )}
+
+          {/* AI INSIGHTS */}
+          <Card
+            style={{
+              background:
+                "rgba(245,245,255,0.98)",
+
+              borderRadius:
+                "16px",
+            }}
+          >
+
+            <Card.Body>
+
+              <Card.Title
+                as="h4"
+                className="mb-4 text-primary"
+              >
+
+                AI Risk Insights
+
+              </Card.Title>
+
+              <Row>
+
+                {/* CHART */}
+                <Col lg={7}>
+
+                  <strong>
+                    Outbreak Risk by Region
+                  </strong>
+
+                  <div
+                    style={{
+                      width:
+                        "100%",
+
+                      height:
+                        "320px",
+
+                      marginTop:
+                        "1rem",
+                    }}
+                  >
+
+                    <ResponsiveContainer
+                      width="100%"
+                      height="100%"
+                    >
+
+                      <BarChart
+                        data={riskGraph}
+                      >
+
+                        <XAxis
+                          dataKey="label"
+                        />
+
+                        <YAxis />
+
+                        <Tooltip />
+
+                        <Bar
+                          dataKey="value"
+                          fill="#2575fc"
+                          radius={[6, 6, 0, 0]}
+                        />
+
+                      </BarChart>
+
+                    </ResponsiveContainer>
+
+                  </div>
+
+                </Col>
+
+                {/* INSIGHTS */}
+                <Col lg={5}>
+
+                  <strong>
+                    Top Risk Factors
+                  </strong>
+
+                  <ul
+                    className="mt-3"
+                    style={{
+                      lineHeight:
+                        "1.8",
+                    }}
+                  >
+
+                    {aiInsights.map(
+                      (
+                        factor,
+                        idx
+                      ) => (
+
+                        <li key={idx}>
+
+                          {factor}
+
+                        </li>
+                      )
+                    )}
+
+                  </ul>
+
+                </Col>
+
+              </Row>
+
             </Card.Body>
+
           </Card>
+
         </Card.Body>
+
       </Card>
+
     </div>
   );
 };

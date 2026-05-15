@@ -1,154 +1,161 @@
-import React from 'react';
-import { Card, Row, Col } from 'react-bootstrap';
+import React, { useState, useEffect } from 'react';
+import { Card, Row, Col, Alert, Spinner, Badge } from 'react-bootstrap';
+import { getPublicCases } from "../../services/caseService";
 
-// Data for each region
-const areaData = [
-  {
-    name: 'Downtown',
-    color: '#ff4d4f',
-    educationalInfo: 'Downtown faces high risk of waterborne diseases due to poor water quality and dense population. Stay alert and follow strict hygiene.',
-    protocols: [
-      'Boil water before drinking',
-      'Avoid street food',
-      'Wash hands frequently',
-      'Report symptoms to health center',
-    ],
-  },
-  {
-    name: 'Uptown',
-    color: '#faad14',
-    educationalInfo: 'Uptown has moderate water quality. Use filtered water and maintain hygiene to reduce risk.',
-    protocols: [
-      'Use filtered water',
-      'Maintain hygiene',
-      'Monitor local health advisories',
-    ],
-  },
-  {
-    name: 'Suburbs',
-    color: '#52c41a',
-    educationalInfo: 'Suburbs enjoy good water quality. Continue regular hygiene and stay informed about local updates.',
-    protocols: [
-      'Continue regular hygiene',
-      'Stay informed',
-    ],
-  },
-  {
-    name: 'Industrial Zone',
-    color: '#1890ff',
-    educationalInfo: 'Industrial Zone water is affected by runoff. Use bottled water and avoid contact with industrial waste.',
-    protocols: [
-      'Use bottled water',
-      'Avoid industrial runoff',
-      'Report pollution',
-    ],
-  },
-  {
-    name: 'Riverside',
-    color: '#eb2f96',
-    educationalInfo: 'Riverside water is poor due to river contamination. Avoid river water and use disinfectants.',
-    protocols: [
-      'Avoid river water',
-      'Use disinfectants',
-      'Seek medical help if sick',
-    ],
-  },
-];
-
-// Animated background style
-const animatedBgStyle = {
-  minHeight: '100vh',
-  padding: '2rem 0',
-  background: 'linear-gradient(-45deg, #6a11cb, #2575fc, #43cea2, #185a9d)',
-  backgroundSize: '400% 400%',
-  animation: 'gradientMove 12s ease infinite',
+const getSeverityColor = (severity) => {
+  switch (severity?.toLowerCase()) {
+    case 'critical': return '#ff4d4f';
+    case 'high': return '#faad14';
+    case 'medium': return '#1890ff';
+    case 'low': return '#52c41a';
+    default: return '#6c757d';
+  }
 };
 
-// Add keyframes for gradient animation
-if (!document.getElementById('gradientMoveKeyframes')) {
-  const styleSheet = document.createElement("style");
-  styleSheet.type = "text/css";
-  styleSheet.id = 'gradientMoveKeyframes';
-  styleSheet.innerText = `
-  @keyframes gradientMove {
-    0% {background-position: 0% 50%;}
-    50% {background-position: 100% 50%;}
-    100% {background-position: 0% 50%;}
-  }
-  `;
-  document.head.appendChild(styleSheet);
-}
+const Awareness = () => {
+  const [cases, setCases] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-const Awareness = () => (
-  <div style={animatedBgStyle}>
-    <Card
-      style={{
-        background: 'rgba(255,255,255,0.95)',
+  const fetchCases = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await getPublicCases();
+      setCases(Array.isArray(data) ? data : data.data || []);
+    } catch (err) {
+      console.error(err);
+      setError("Failed to load health awareness information. Please try again later.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchCases();
+  }, []);
+
+  // Group cases by region
+  const casesByRegion = cases.reduce((acc, caseItem) => {
+    const region = caseItem.location?.region || "Other Regions";
+    if (!acc[region]) acc[region] = [];
+    acc[region].push(caseItem);
+    return acc;
+  }, {});
+
+  if (loading) {
+    return (
+      <div style={{ minHeight: '100vh', background: 'linear-gradient(-45deg, #6a11cb, #2575fc, #43cea2, #185a9d)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Spinner animation="border" variant="light" />
+        <span className="ms-3 text-white fs-5">Loading Disease Cases Data...</span>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{
+      minHeight: '100vh',
+      background: 'linear-gradient(-45deg, #6a11cb, #2575fc, #43cea2, #185a9d)',
+      backgroundSize: '400% 400%',
+      animation: 'gradientMove 12s ease infinite',
+      padding: '2rem 1rem',
+    }}>
+      <style>{`
+        @keyframes gradientMove {
+          0% { background-position: 0% 50%; }
+          50% { background-position: 100% 50%; }
+          100% { background-position: 0% 50%; }
+        }
+      `}</style>
+
+      <Card style={{
+        background: 'rgba(255,255,255,0.96)',
         borderRadius: '18px',
         boxShadow: '0 8px 32px rgba(106,17,203,0.15)',
-        padding: '2rem',
-        maxWidth: '900px',
+        maxWidth: '1200px',
         margin: 'auto',
-      }}
-    >
-      <Card.Body>
-        <Card.Title as="h2" className="mb-4 text-primary text-center">
-          Awareness: Educational Info & Safety Protocols
-        </Card.Title>
-        <Row>
-          {areaData.map(area => (
-            <Col key={area.name} xs={12} md={6} lg={4} className="mb-4">
-              <Card
-                style={{
-                  borderLeft: `8px solid ${area.color}`,
-                  borderRadius: '12px',
-                  boxShadow: '0 4px 16px rgba(0,0,0,0.07)',
-                  background: '#fff',
-                  height: '100%',
-                  transition: 'transform 0.2s',
-                }}
-                className="h-100"
-              >
-                <Card.Body>
-                  <Card.Title style={{ color: area.color, fontWeight: 700 }}>
-                    {area.name}
-                  </Card.Title>
-                  <Card.Text>
-                    <span
-                      style={{
-                        display: 'inline-block',
-                        background: area.color,
-                        color: '#fff',
-                        borderRadius: '6px',
-                        padding: '2px 10px',
-                        fontSize: '0.95em',
-                        fontWeight: 600,
-                        marginBottom: '0.5em',
-                      }}
-                    >
-                      Awareness Zone
-                    </span>
-                  </Card.Text>
-                  <Card.Text>
-                    <strong>Educational Info:</strong>
-                    <div style={{ marginBottom: '0.5em' }}>{area.educationalInfo}</div>
-                  </Card.Text>
-                  <Card.Text>
-                    <strong>Safety Protocols:</strong>
-                    <ul style={{ paddingLeft: '1.2em', marginBottom: 0 }}>
-                      {area.protocols.map((protocol, idx) => (
-                        <li key={idx}>{protocol}</li>
-                      ))}
-                    </ul>
-                  </Card.Text>
-                </Card.Body>
-              </Card>
-            </Col>
-          ))}
-        </Row>
-      </Card.Body>
-    </Card>
-  </div>
-);
+        padding: '2rem',
+      }}>
+        <Card.Body>
+          <Card.Title as="h2" className="mb-4 text-center fw-bold text-primary">
+            📊 Waterborne Disease Cases - Regional Overview
+          </Card.Title>
+
+          {error && <Alert variant="danger">{error}</Alert>}
+
+          {cases.length === 0 ? (
+            <Alert variant="info" className="text-center fs-5 py-4">
+              No disease cases recorded in the database.
+            </Alert>
+          ) : (
+            Object.entries(casesByRegion).map(([region, regionCases]) => (
+              <div key={region} className="mb-5">
+                <h4 className="text-center mb-4" style={{ color: '#2575fc', fontWeight: 700 }}>
+                  {region} - {regionCases.length} Cases
+                </h4>
+
+                <Row>
+                  {regionCases.slice(0, 6).map((caseItem) => {
+                    const severityColor = getSeverityColor(caseItem.severity);
+
+                    return (
+                      <Col key={caseItem._id || Math.random()} xs={12} md={6} lg={4} className="mb-4">
+                        <Card className="h-100" style={{
+                          borderLeft: `8px solid ${severityColor}`,
+                          borderRadius: '12px',
+                          boxShadow: '0 4px 16px rgba(0,0,0,0.08)',
+                        }}>
+                          <Card.Body>
+                            <div className="d-flex justify-content-between align-items-start mb-3">
+                              <Card.Title style={{ color: severityColor, fontWeight: 700 }}>
+                                {caseItem.disease || 'Unknown Disease'}
+                              </Card.Title>
+                              <Badge 
+                                bg="none" 
+                                style={{ 
+                                  backgroundColor: severityColor + '20', 
+                                  color: severityColor,
+                                  fontWeight: 600 
+                                }}
+                              >
+                                {caseItem.severity?.toUpperCase()}
+                              </Badge>
+                            </div>
+
+                            <Card.Text className="text-muted mb-3">
+                              <strong>Location:</strong> {caseItem.location?.region || 'Unknown'}, {caseItem.location?.district || 'N/A'}
+                            </Card.Text>
+
+                            <Card.Text>
+                              <strong>Affected Count:</strong> {caseItem.affectedCount || 0} cases
+                            </Card.Text>
+
+                            <Card.Text>
+                              <strong>Status:</strong> {caseItem.status?.toUpperCase() || 'UNKNOWN'}
+                            </Card.Text>
+
+                            {caseItem.description && (
+                              <Card.Text className="text-muted mb-3">
+                                <strong>Details:</strong> {caseItem.description}
+                              </Card.Text>
+                            )}
+
+                            <small className="text-muted">
+                              Reported: {new Date(caseItem.createdAt).toLocaleDateString()}
+                            </small>
+                          </Card.Body>
+                        </Card>
+                      </Col>
+                    );
+                  })}
+                </Row>
+              </div>
+            ))
+          )}
+        </Card.Body>
+      </Card>
+    </div>
+  );
+};
 
 export default Awareness;

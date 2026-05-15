@@ -1,146 +1,422 @@
-import React from 'react';
-import { Card, Row, Col } from 'react-bootstrap';
+import React, {
+  useEffect,
+  useState,
+} from "react";
 
-// Example data for each area
-const areaData = [
-  {
-    name: 'Downtown',
-    color: '#ff4d4f', // High risk - red
-    waterDiseaseCount: 23,
-    waterQuality: 'Poor',
-    protocols: [
-      'Boil water before drinking',
-      'Avoid street food',
-      'Wash hands frequently',
-      'Report symptoms to health center',
-    ],
-  },
-  {
-    name: 'Uptown',
-    color: '#faad14', // Medium risk - orange
-    waterDiseaseCount: 11,
-    waterQuality: 'Moderate',
-    protocols: [
-      'Use filtered water',
-      'Maintain hygiene',
-      'Monitor local health advisories',
-    ],
-  },
-  {
-    name: 'Suburbs',
-    color: '#52c41a', // Low risk - green
-    waterDiseaseCount: 3,
-    waterQuality: 'Good',
-    protocols: [
-      'Continue regular hygiene',
-      'Stay informed',
-    ],
-  },
-  {
-    name: 'Industrial Zone',
-    color: '#1890ff', // Info - blue
-    waterDiseaseCount: 7,
-    waterQuality: 'Moderate',
-    protocols: [
-      'Use bottled water',
-      'Avoid industrial runoff',
-      'Report pollution',
-    ],
-  },
-  {
-    name: 'Riverside',
-    color: '#eb2f96', // Alert - pink
-    waterDiseaseCount: 15,
-    waterQuality: 'Poor',
-    protocols: [
-      'Avoid river water',
-      'Use disinfectants',
-      'Seek medical help if sick',
-    ],
-  },
-];
+import {
+  Card,
+  Row,
+  Col,
+  Spinner,
+  Alert,
+  Container,
+  Badge,
+} from "react-bootstrap";
 
-// Animated background style
-const animatedBgStyle = {
-  minHeight: '100vh',
-  padding: '2rem 0',
-  background: 'linear-gradient(-45deg, #6a11cb, #2575fc, #43cea2, #185a9d)',
-  backgroundSize: '400% 400%',
-  animation: 'gradientMove 12s ease infinite',
-};
+import {
+  getRiskMap,
+} from "../../services/riskService";
 
-// Add keyframes for gradient animation
-if (!document.getElementById('gradientMoveKeyframes')) {
-  const styleSheet = document.createElement("style");
-  styleSheet.type = "text/css";
-  styleSheet.id = 'gradientMoveKeyframes';
-  styleSheet.innerText = `
-  @keyframes gradientMove {
-    0% {background-position: 0% 50%;}
-    50% {background-position: 100% 50%;}
-    100% {background-position: 0% 50%;}
+
+
+const RiskMap = () => {
+
+  const [areaData, setAreaData] =
+    useState([]);
+
+  const [loading, setLoading] =
+    useState(true);
+
+  const [error, setError] =
+    useState("");
+
+
+
+  // FETCH DATA FROM BACKEND
+  useEffect(() => {
+
+    const fetchData =
+      async () => {
+
+        try {
+
+          setLoading(true);
+
+          setError("");
+
+
+
+          // API CALL
+          const response =
+            await getRiskMap();
+
+
+
+          console.log(
+            "Backend Response:",
+            response
+          );
+
+
+
+          /*
+            POSSIBLE BACKEND RESPONSES:
+
+            1.
+            {
+              success: true,
+              riskData: [...]
+            }
+
+            2.
+            {
+              data: {
+                success: true,
+                riskData: [...]
+              }
+            }
+          */
+
+
+
+          // HANDLE BOTH CASES
+          const data =
+
+            response?.riskData ||
+
+            response?.data?.riskData ||
+
+            [];
+
+
+
+          // SAFE ARRAY CHECK
+          const normalizedData =
+
+            Array.isArray(data)
+
+              ? data
+
+              : [];
+
+
+
+          setAreaData(
+            normalizedData
+          );
+
+        }
+
+        catch (err) {
+
+          console.error(
+            "Risk Fetch Error:",
+            err
+          );
+
+          setError(
+
+            err?.response?.data
+              ?.message ||
+
+              err?.message ||
+
+              "Failed to load risk data"
+          );
+
+        }
+
+        finally {
+
+          setLoading(false);
+
+        }
+      };
+
+
+
+    fetchData();
+
+  }, []);
+
+
+
+
+
+  // LOADING SCREEN
+  if (loading) {
+
+    return (
+
+      <div
+        className="d-flex justify-content-center align-items-center"
+        style={{
+          height: "60vh",
+        }}
+      >
+
+        <Spinner
+          animation="border"
+          variant="primary"
+        />
+
+      </div>
+    );
   }
-  `;
-  document.head.appendChild(styleSheet);
-}
 
-const RiskMap = () => (
-  <div style={animatedBgStyle}>
-    <Card
-      style={{
-        background: 'rgba(255,255,255,0.95)',
-        borderRadius: '18px',
-        boxShadow: '0 8px 32px rgba(106,17,203,0.15)',
-        padding: '2rem',
-        maxWidth: '900px',
-        margin: 'auto',
-      }}
-    >
-      <Card.Body>
-        <Card.Title as="h2" className="mb-4 text-primary text-center">
-          Risk Map: Waterborne Disease Outbreaks
-        </Card.Title>
+
+
+
+
+  // ERROR SCREEN
+  if (error) {
+
+    return (
+
+      <Container className="mt-5">
+
+        <Alert variant="danger">
+
+          {error}
+
+        </Alert>
+
+      </Container>
+    );
+  }
+
+
+
+
+
+  return (
+
+    <Container className="mt-4">
+
+      <div
+        className="d-flex justify-content-between align-items-center mb-4"
+      >
+
+        <h2
+          style={{
+            fontWeight: "700",
+          }}
+        >
+          Waterborne Disease Risk Map
+        </h2>
+
+      </div>
+
+
+
+
+
+      {/* NO DATA */}
+      {areaData.length === 0 ? (
+
+        <Alert variant="warning">
+
+          No risk data found
+
+        </Alert>
+
+      ) : (
+
         <Row>
-          {areaData.map(area => (
-            <Col key={area.name} xs={12} md={6} lg={4} className="mb-4">
-              <Card
-                style={{
-                  borderLeft: `8px solid ${area.color}`,
-                  borderRadius: '12px',
-                  boxShadow: '0 4px 16px rgba(0,0,0,0.07)',
-                  background: '#fff',
-                  height: '100%',
-                }}
+
+          {areaData.map(
+            (
+              area,
+              index
+            ) => (
+
+              <Col
+                md={4}
+                sm={6}
+                xs={12}
+                className="mb-4"
+                key={index}
               >
-                <Card.Body>
-                  <Card.Title style={{ color: area.color, fontWeight: 700 }}>
-                    {area.name}
-                  </Card.Title>
-                  <Card.Text>
-                    <strong>Waterborne Disease Burnout:</strong>{' '}
-                    <span style={{ color: area.color, fontWeight: 600 }}>
-                      {area.waterDiseaseCount}
-                    </span>
-                  </Card.Text>
-                  <Card.Text>
-                    <strong>Water Quality:</strong> {area.waterQuality}
-                  </Card.Text>
-                  <Card.Text>
-                    <strong>Safety Protocols:</strong>
-                    <ul style={{ paddingLeft: '1.2em', marginBottom: 0 }}>
-                      {area.protocols.map((protocol, idx) => (
-                        <li key={idx}>{protocol}</li>
-                      ))}
-                    </ul>
-                  </Card.Text>
-                </Card.Body>
-              </Card>
-            </Col>
-          ))}
+
+                <Card
+                  style={{
+
+                    borderRadius: "16px",
+
+                    overflow: "hidden",
+
+                    boxShadow:
+                      "0 4px 18px rgba(0,0,0,0.08)",
+
+                    borderLeft:
+
+                      area.riskScore >= 3
+
+                        ? "8px solid #dc3545"
+
+                        : area.riskScore >= 2
+
+                        ? "8px solid #fd7e14"
+
+                        : "8px solid #198754",
+
+                    transition:
+                      "0.3s ease",
+                  }}
+                >
+
+                  <Card.Body>
+
+                    {/* REGION */}
+                    <Card.Title
+                      style={{
+                        fontWeight: "700",
+                        fontSize: "1.3rem",
+                      }}
+                    >
+
+                      {area.region}
+
+                    </Card.Title>
+
+
+
+
+
+                    {/* RISK LEVEL */}
+                    <div className="mb-3">
+
+                      <Badge
+                        bg={
+
+                          area.riskScore >= 3
+
+                            ? "danger"
+
+                            : area.riskScore >= 2
+
+                            ? "warning"
+
+                            : "success"
+                        }
+                      >
+
+                        {area.riskScore >= 3
+
+                          ? "High Risk"
+
+                          : area.riskScore >= 2
+
+                          ? "Medium Risk"
+
+                          : "Low Risk"}
+
+                      </Badge>
+
+                    </div>
+
+
+
+
+
+                    {/* DETAILS */}
+                    <Card.Text>
+
+                      <strong>
+                        Risk Score:
+                      </strong>{" "}
+
+                      {area.riskScore}
+
+                    </Card.Text>
+
+
+
+
+
+                    <Card.Text>
+
+                      <strong>
+                        Total Cases:
+                      </strong>{" "}
+
+                      {area.totalCases}
+
+                    </Card.Text>
+
+
+
+
+
+                    <Card.Text>
+
+                      <strong>
+                        Total Affected:
+                      </strong>{" "}
+
+                      {area.totalAffected}
+
+                    </Card.Text>
+
+
+
+
+
+                    {/* DISEASES */}
+                    <div className="mt-3">
+
+                      <strong>
+                        Diseases:
+                      </strong>
+
+                      {Array.isArray(
+                        area.diseases
+                      ) &&
+
+                      area.diseases.length > 0 ? (
+
+                        <ul className="mt-2">
+
+                          {area.diseases.map(
+                            (
+                              disease,
+                              idx
+                            ) => (
+
+                              <li key={idx}>
+
+                                {disease}
+
+                              </li>
+                            )
+                          )}
+
+                        </ul>
+
+                      ) : (
+
+                        <p className="text-muted mt-2">
+
+                          No disease data
+
+                        </p>
+                      )}
+
+                    </div>
+
+                  </Card.Body>
+
+                </Card>
+
+              </Col>
+            )
+          )}
+
         </Row>
-      </Card.Body>
-    </Card>
-  </div>
-);
+      )}
+
+    </Container>
+  );
+};
 
 export default RiskMap;

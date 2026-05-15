@@ -1,11 +1,17 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
+import {
+  getCurrentUser,
+  login as apiLogin,
+  register as apiRegister,
+  logout as apiLogout,
+} from "../services/authService.js";
 
 const AuthContext = createContext();
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {
-    throw new Error("useAuth must be used within AuthProvider");
+    throw new Error("useAuth must be used within an AuthProvider");
   }
   return context;
 };
@@ -15,57 +21,94 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Mock users list for fake login
-  const mockUsers = {
-    "authority@health.gov": { email: "authority@health.gov",password: "123", role: "authority", name: "Health Authority" },
-    "worker@health.gov": { email: "worker@health.gov", password: "123",role: "healthworker", name: "Health Worker" },
-    "citizen@example.com": { email: "citizen@example.com",password: "123", role: "citizen", name: "John Citizen" },
-    "aranyamal32@gmail.com": { email: "aranyamal32@gmail.com",password: "123", role: "citizen", name: "Aranya Mal" },
-  };
-
-  // On mount, restore user from localStorage and mark loading false
+  // Check if user is logged in on app start
   useEffect(() => {
-    const savedUser = localStorage.getItem("user");
-    if (savedUser) {
-      setUser(JSON.parse(savedUser));
-    }
-    setLoading(false);
+    const initializeAuth = async () => {
+      try {
+        const savedUser = getCurrentUser();
+        if (savedUser) {
+          // Optional: You can add token verification API call here later
+          setUser(savedUser);
+        }
+      } catch (err) {
+        console.error("Auth initialization error:", err);
+        // Clear invalid user data
+        localStorage.removeItem("user");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    initializeAuth();
   }, []);
 
- const login = (email, password) => {
-  setError(null);
-  setLoading(true);
-  return new Promise((resolve, reject) => {
-    setTimeout(() => {
-      const foundUser = mockUsers[email];
-      if (foundUser && password === foundUser.password) {
-        setUser(foundUser);
-        localStorage.setItem("user", JSON.stringify(foundUser));
-        setLoading(false);
-        console.log("Login success:", foundUser);
-        resolve(foundUser);
-      } else {
-        setLoading(false);
-        setError("Invalid credentials");
-        reject(new Error("Invalid credentials"));
+  const login = async (email, password) => {
+    setError(null);
+    setLoading(true);
+    try {
+      const data = await apiLogin(email, password);
+      
+      // Save user data (usually done inside authService, but double-check)
+      if (data.user) {
+        setUser(data.user);
+      } else if (data) {
+        setUser(data);
       }
-    }, 1000);
-  });
-};
-
-
-  const logout = () => {
-    setUser(null);
-    localStorage.removeItem("user");
+      
+      return data;
+    } catch (err) {
+      const message = err.response?.data?.message || err.message || "Login failed";
+      setError(message);
+      throw new Error(message);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  // Only render children when loading finishes!
-  if (loading) {
-    return <p className="text-center mt-5">Loading authentication status...</p>;
-  }
+  const register = async (userData) => {
+    setError(null);
+    setLoading(true);
+    try {
+      const data = await apiRegister(userData);
+      
+      if (data.user) {
+        setUser(data.user);
+      } else if (data) {
+        setUser(data);
+      }
+      
+      return data;
+    } catch (err) {
+      const message = err.response?.data?.message || err.message || "Registration failed";
+      setError(message);
+      throw new Error(message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const logout = () => {
+    apiLogout();
+    setUser(null);
+    setError(null);
+  };
+
+  const clearError = () => setError(null);
+
+  const value = {
+    user,
+    loading,
+    error,
+    isAuthenticated: !!user,
+    userRole: user?.role,
+    login,
+    register,
+    logout,
+    clearError,
+  };
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, loading, error, isAuthenticated: !!user, userRole: user?.role }}>
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );

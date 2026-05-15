@@ -1,121 +1,190 @@
 import React from "react";
-import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+} from "react-router-dom";
+
 import "bootstrap/dist/css/bootstrap.min.css";
 
-import { AuthProvider, useAuth } from "./contexts/AuthContext";
+// CONTEXT
+import { AuthProvider } from "./contexts/AuthContext";
 
-// Core pages
+// CORE PAGES
 import Login from "./pages/core/Login";
 import RoleDetect from "./pages/core/RoleDetect";
 
-// Layouts
+// AUTHORITY PAGES
+import Dashboard from "./pages/authority/Dashboard";
+import Alerts from "./pages/authority/Alerts";
+import Reports from "./pages/authority/Reports";
+
+// HEALTH WORKER PAGES
+import DataInput from "./pages/healthworker/DataInput";
+import WorkerAlerts from "./pages/healthworker/Alerts";
+import WorkerReports from "./pages/healthworker/Reports";
+
+// CITIZEN PAGES
+import RiskMap from "./pages/citizen/RiskMap";
+import Awareness from "./pages/citizen/Awareness";
+import Subscribe from "./pages/citizen/Subscribe";
+
+// LAYOUTS
 import AuthorityLayout from "./layouts/AuthorityLayout";
 import HealthworkerLayout from "./layouts/HealthworkerLayout";
 import CitizenLayout from "./layouts/CitizenLayout";
 
-// Authority pages
-import AuthorityDashboard from "./pages/authority/Dashboard";
-import AuthorityAlerts from "./pages/authority/Alerts";
-import AuthorityReports from "./pages/authority/Reports";
-
-// Healthworker pages
-import WorkerDataInput from "./pages/healthworker/DataInput";
-import WorkerAlerts from "./pages/healthworker/Alerts";
-import WorkerReports from "./pages/healthworker/Reports";
-
-// Citizen pages
-import CitizenRiskMap from "./pages/citizen/RiskMap";
-import CitizenAwareness from "./pages/citizen/Awareness";
-import CitizenSubscribe from "./pages/citizen/Subscribe";
-
-const ProtectedRoute = ({ children, allowedRoles }) => {
-  const { user, loading } = useAuth();
-
-  if (loading) {
-    return <p className="text-center mt-5">Loading...</p>;
-  }
-
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
-
-  if (allowedRoles && !allowedRoles.includes(user.role)) {
-    return <Navigate to="/role-detect" replace />;
-  }
-
-  return children;
-};
-
 function App() {
+
   return (
-    <AuthProvider>
-      <Router>
+
+    <BrowserRouter
+      future={{
+        v7_startTransition: true,
+        v7_relativeSplatPath: true,
+      }}
+    >
+      <AuthProvider>
         <Routes>
-          {/* Public Routes */}
-          <Route path="/login" element={<Login />} />
+
+        {/* DEFAULT */}
+        <Route
+          path="/"
+          element={
+            <Navigate
+              to="/login"
+              replace
+            />
+          }
+        />
+
+        {/* LOGIN */}
+        <Route
+          path="/login"
+          element={<Login />}
+        />
+
+        {/* ROLE DETECT */}
+        <Route
+          path="/role-detect"
+          element={<RoleDetect />}
+        />
+
+        {/* AUTHORITY ROUTES */}
+        <Route
+          path="/authority"
+          element={<AuthorityLayout />}
+        >
+
           <Route
-            path="/role-detect"
+            index
             element={
-              <ProtectedRoute>
-                <RoleDetect />
-              </ProtectedRoute>
+              <Navigate
+                to="dashboard"
+                replace
+              />
             }
           />
 
-          {/* Authority Routes with layout and nested pages */}
           <Route
-            path="/authority"
-            element={
-              <ProtectedRoute allowedRoles={["authority"]}>
-                <AuthorityLayout />
-              </ProtectedRoute>
-            }
-          >
-            <Route path="dashboard" element={<AuthorityDashboard />} />
-            <Route path="alerts" element={<AuthorityAlerts />} />
-            <Route path="reports" element={<AuthorityReports />} />
-            {/* Redirect /authority to /authority/dashboard */}
-            <Route index element={<Navigate to="dashboard" replace />} />
-          </Route>
+            path="dashboard"
+            element={<Dashboard />}
+          />
 
-          {/* Healthworker Routes */}
           <Route
-            path="/healthworker"
-            element={
-              <ProtectedRoute allowedRoles={["healthworker"]}>
-                <HealthworkerLayout />
-              </ProtectedRoute>
-            }
-          >
-            <Route path="datainput" element={<WorkerDataInput />} />
-            <Route path="alerts" element={<WorkerAlerts />} />
-            <Route path="reports" element={<WorkerReports />} />
-            {/* Redirect /healthworker to /healthworker/datainput */}
-            <Route index element={<Navigate to="datainput" replace />} />
-          </Route>
+            path="alerts"
+            element={<Alerts />}
+          />
 
-          {/* Citizen Routes */}
           <Route
-            path="/citizen"
-            element={
-              <ProtectedRoute allowedRoles={["citizen"]}>
-                <CitizenLayout />
-              </ProtectedRoute>
-            }
-          >
-          
-            <Route path="riskmap" element={<CitizenRiskMap />} />
-            <Route path="awareness" element={<CitizenAwareness />} />
-            <Route path="subscribe" element={<CitizenSubscribe />} />
-            {/* Redirect /citizen to /citizen/riskmap */}
-            <Route index element={<Navigate to="riskmap" replace />} />
-          </Route>
+            path="reports"
+            element={<Reports />}
+          />
 
-          {/* Catch all unmatched routes */}
-          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Route>
+
+        {/* HEALTH WORKER ROUTES */}
+        <Route
+          path="/healthworker"
+          element={<HealthworkerLayout />}
+        >
+
+          <Route
+            index
+            element={
+              <Navigate
+                to="datainput"
+                replace
+              />
+            }
+          />
+
+          <Route
+            path="datainput"
+            element={<DataInput />}
+          />
+
+          <Route
+            path="alerts"
+            element={<WorkerAlerts />}
+          />
+
+          <Route
+            path="reports"
+            element={<WorkerReports />}
+          />
+
+        </Route>
+
+        {/* CITIZEN ROUTES */}
+        <Route
+          path="/citizen"
+          element={<CitizenLayout />}
+        >
+
+          <Route
+            index
+            element={
+              <Navigate
+                to="riskmap"
+                replace
+              />
+            }
+          />
+
+          <Route
+            path="riskmap"
+            element={<RiskMap />}
+          />
+
+          <Route
+            path="awareness"
+            element={<Awareness />}
+          />
+
+          <Route
+            path="subscribe"
+            element={<Subscribe />}
+          />
+
+        </Route>
+
+        {/* FALLBACK */}
+        <Route
+          path="*"
+          element={
+            <Navigate
+              to="/login"
+              replace
+            />
+          }
+        />
+
         </Routes>
-      </Router>
-    </AuthProvider>
+      </AuthProvider>
+    </BrowserRouter>
   );
 }
 
